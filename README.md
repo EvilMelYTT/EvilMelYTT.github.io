@@ -2,12 +2,8 @@
 ---
 ## Main Projects
 <div style="background: #f6f8fa; padding: 15px; border-radius: 8px; border-left: 4px solid #238636;">
-<h2 style="margin-top: 0;"><a href="https://evilmelytt.github.io/PikanetworkColorPickerV15">PikaNetwork Color Picker V15</a></h2>
+<h2 style="margin-top: 0;"><a href="https://evilmelytt.github.io/PikanetworkColorPickerRecode">PikaNetwork Color Picker Recode</a></h2>
 <small>Color Picker and Rename Index for <a href="https://pika-network.net">PikaNetwork</a>'s OpLifesteal, and by extension, its other gamemodes with /rename</small>
-</div>
-<div style="background: #f6f8fa; padding: 15px; border-radius: 8px; border-left: 4px solid #238636;">
-<h3 style="margin-top: 0;"><a href="https://evilmelytt.github.io/PikanetworkColorPickerV15Lite">PikaNetwork Color Picker V15Lite</a></h3>
-<small>Ditto, but with cutbacks for performance sake</small>
 </div>
 <div style="background: #f6f8fa; padding: 15px; border-radius: 8px; border-left: 4px solid #d0d7de;">
 <h2 style="margin-top: 0;"><a href="https://evilmelytt.github.io/PikanetworkRenameConverterV2">PikaNetwork Rename Converter V2</a></h2>
@@ -24,6 +20,10 @@
 
 ---
 ## Side Projects
+<div style="background: #f6f8fa; padding: 15px; border-radius: 8px; border-left: 4px solid #d0d7de; margin-bottom: 15px;">
+<h3 style="margin-top: 0;"><a href="https://evilmelytt.github.io/PikanetworkColorPickerV15">PikaNetwork Color Picker V15</a></h3>
+<small>The old version before the Recode. Kept around for anyone who just wants something that works(atp just use an older version).</small>
+</div>
 <div style="background: #f6f8fa; padding: 15px; border-radius: 8px; border-left: 4px solid #ff6b35; margin-bottom: 15px;">
 <h3 style="margin-top: 0;"><a href="https://evilmelytt.github.io/CETester">PikaNetwork Custom Enchantment Viewer</a></h3>
 <small>Interactive Minecraft-style UI recreation of the <a href="https://pika-network.net">PikaNetwork</a> enchanter menu. Browse, filter, and sort custom enchantments by type with a scrolling image bar and background customization.</small>
