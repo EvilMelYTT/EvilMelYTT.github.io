@@ -297,9 +297,44 @@
       height: 16px;
       border-radius: 8px;
       width: 100%;
-      margin: 1rem 0;
+      margin: 1.1rem 0;
       border: 1px solid var(--control-border);
       box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15);
+      position: relative;
+      overflow: visible;
+    }
+
+    .grad-stop-handle {
+      position: absolute;
+      top: 50%;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+      transform: translate(-50%, -50%);
+      cursor: grab;
+      touch-action: none;
+      z-index: 3;
+      transition: transform 0.08s ease;
+    }
+
+    .grad-stop-handle:hover,
+    .grad-stop-handle.dragging {
+      transform: translate(-50%, -50%) scale(1.22);
+      cursor: grabbing;
+      z-index: 5;
+    }
+
+    select option {
+      background-color: #ffffff;
+      color: #222222;
+    }
+
+    body.dark select,
+    body.dark select option {
+      background-color: #1f2228;
+      color: #f0f0f0;
     }
 
 
@@ -1094,6 +1129,24 @@
         background-position: 64px 64px;
       }
     }
+    .preview-box.mc-tooltip-mode {
+      background: rgba(16, 0, 16, 0.96) !important;
+      border: 2px solid #2c0b6b !important;
+      box-shadow: inset 0 0 0 1px #5000ff, 0 4px 15px rgba(0, 0, 0, 0.75) !important;
+      border-radius: 4px !important;
+      padding: 12px 16px !important;
+      font-family: 'Monocraft', monospace !important;
+      color: #ffffff !important;
+      text-align: left !important;
+    }
+    .preview-box.mc-tooltip-mode::after {
+      content: 'PikaNetwork Item Preview';
+      display: block;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      font-style: italic;
+      color: #777777;
+    }
   </style>
 </head>
 
@@ -1182,8 +1235,17 @@
 
 
           <div class="importer-section">
-            <input type="text" id="colorImportInput" placeholder="Paste text/config here to import colors...">
+            <input type="text" id="colorImportInput" placeholder="Paste text/rename here to import or decode...">
             <button id="importColorsBtn">Import</button>
+            <button type="button" id="decodeFullBtn" class="btn-secondary" title="Restore colors, plain text, and formatting from a pasted /rename string">Full Decode</button>
+          </div>
+
+          <div class="presets-section" style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(128,128,128,0.2);">
+            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+              <input type="text" id="presetNameInput" placeholder="Save current colors as..." style="flex: 1; padding: 0.45rem 0.65rem; border-radius: 8px; border: 1px solid rgba(128,128,128,0.3); background: rgba(0,0,0,0.08); color: inherit; font-size: 0.85rem;">
+              <button type="button" id="savePresetBtn" class="btn-secondary" style="padding: 0.45rem 0.8rem; font-size: 0.85rem;">Save Preset</button>
+            </div>
+            <div id="savedPresetsContainer" style="display: flex; flex-wrap: wrap; gap: 0.4rem;"></div>
           </div>
         </div>
 
@@ -1204,14 +1266,27 @@
 
 
           <div class="toolbar-wrapper">
-            <button class="toolbar-btn btn-secondary" id="tbBold" data-code="l">Bold</button>
-            <button class="toolbar-btn btn-secondary" id="tbItalic" data-code="o">Italic</button>
-            <button class="toolbar-btn btn-secondary" id="tbUnderline" data-code="n">Underline</button>
-            <button class="toolbar-btn btn-secondary" id="tbStrikethrough" data-code="m">Strikethrough</button>
-            <button class="toolbar-btn btn-secondary" id="tbMagic" data-code="k">Magic</button>
-            <button class="toolbar-btn btn-secondary" id="tbSpecialFont">Special Font</button>
+            <button class="toolbar-btn btn-secondary" id="tbBold" data-code="l" title="Toggle globally, or highlight text first to format just that selection">Bold</button>
+            <button class="toolbar-btn btn-secondary" id="tbItalic" data-code="o" title="Toggle globally, or highlight text first to format just that selection">Italic</button>
+            <button class="toolbar-btn btn-secondary" id="tbUnderline" data-code="n" title="Toggle globally, or highlight text first to format just that selection">Underline</button>
+            <button class="toolbar-btn btn-secondary" id="tbStrikethrough" data-code="m" title="Toggle globally, or highlight text first to format just that selection">Strikethrough</button>
+            <button class="toolbar-btn btn-secondary" id="tbMagic" data-code="k" title="Toggle globally, or highlight text first to format just that selection">Magic</button>
+            <button class="toolbar-btn btn-secondary" id="tbSpecialFont" title="Toggle small caps globally, or highlight text first to convert only that selection">Special Font</button>
+            <select id="moreFontsSelect" class="btn-secondary" style="width: auto; flex: 0 0 auto; padding: 0.4rem 0.55rem; border-radius: 8px; font-size: 0.82rem; cursor: pointer;" title="Convert highlighted text (or all text) to another Unicode font">
+              <option value="">More fonts...</option>
+              <option value="smallcaps">Small Caps</option>
+              <option value="boldserif">Bold Serif</option>
+              <option value="italicserif">Italic Serif</option>
+              <option value="script">Script</option>
+              <option value="doublestruck">Double-Struck</option>
+              <option value="mono">Monospace</option>
+              <option value="fullwidth">Fullwidth</option>
+              <option value="bubble">Bubbled</option>
+              <option value="normal">Reset to Normal</option>
+            </select>
             <button class="btn-danger btn-icon" id="tbReset" style="margin-left: auto;">Clear formats</button>
           </div>
+          <div id="inlineFormatBadge" style="display:none; font-size:0.78rem; opacity:0.8; margin-top:-0.25rem; margin-bottom:0.5rem;"></div>
 
           <div class="horizontal-inputs">
 
@@ -1258,6 +1333,9 @@
         <div class="card">
           <div class="card-title">
             <span>Output Preview</span>
+            <label style="font-size:0.8rem; font-weight:normal; display:inline-flex; align-items:center; gap:0.35rem; cursor:pointer;">
+              <input type="checkbox" id="mcTooltipPreviewToggle"> MC Tooltip View
+            </label>
           </div>
 
 
@@ -2870,8 +2948,8 @@
       "#fc0000&lᴏ#fc3200&lᴘ #fc6500&lᴛ#fc9700&lᴏ#fcca00&lᴛ#fcfc00&lᴇ#97fc00&lᴍ #32fc00&lᴏ#00ca32&lꜰ #006597&lᴜ#0000fc&lɴ#1e00cb&lᴅ#3b0099&lʏ#590090&lɪ#7600b1&lɴ#9200d1&lɢ",
       "&7&lCosmic Spider Pet &8[&7Lvl. 1&8]",
       "&c⎣&c&k1&r &f𝙼#ffcccc𝚘#ff9999𝚘#ff6666𝚗#ff3333𝚎#ff0000𝚍 &k2&r&c⎦ &fTag Vᴏucher ",
-      "&f🔳 #5a5a5a𝑩#686868𝒍#767676𝒂#858585𝒄#939393𝒌#909090𝒉#7c7c7c𝒐#696969𝒍&85𝒆#414141𝒅 &r&f🔳 Tag Voucher",
-      "&f🔳 #5a5a5a𝑩#686868𝒍#767676𝒂#858585𝒄#939393𝒌#909090𝒉#7c7c7c𝒐#696969𝒍&85𝒆#414141𝒅 &r&f🔳",
+      "&f🔳 #5a5a5a𝑩#686868𝒍#767676𝒂#858585𝒄#939393𝒌#909090𝒉#7c7c7c𝒐#696969𝒍#555555𝒆#414141𝒅 &r&f🔳 Tag Voucher",
+      "&f🔳 #5a5a5a𝑩#686868𝒍#767676𝒂#858585𝒄#939393𝒌#909090𝒉#7c7c7c𝒐#696969𝒍#555555𝒆#414141𝒅 &r&f🔳",
       "#ffcda5ꜱ#ffcf89ᴛ#ffd06cᴀ#ffd250ʀ#ffb740ʀ#ff9d30ʏ &fɴɪᴄᴋ ᴠᴏᴜᴄʜᴇʀ",
       "#ff8220ꜱ#ff9d30ᴛ#ffb740ᴀ#ffd250ʀ#ffd06cʀ#ffcf89ʏ &fᴄʜᴀᴛ ᴄᴏʟᴏʀ ᴠᴏᴜᴄʜᴇʀ",
       "&6&lSpawners Class Voucher",
@@ -2902,29 +2980,6 @@
       "#ff4fad&l꧁֍ᴋ#ea449b&lᴀ#d53a8a&lᴛ#c02f7a&lᴀ#ac256a&lɢ#981b5b&lɪ#84104c&lʀ#71043e&lɪ֎꧂",
       "#bc16fe&l꧁֍ᴀ#e600e9&lʙ#ff00cf&lꜱ#ff36b4&lᴏ#ff5fa3&lʟ#ff789a&lᴜ#ff8d95&lᴛ#ff9e94&lᴇ #ffae94&lꜱ#ffbd93&lᴏ#ffcc90&lʟ#ffdb84&lᴠ#ffeb53&lᴇ#ffff00&lʀ֎꧂",
       "#5878FF&l&k;&r#4BCEFF&l❄#4BCEFF&l&k; &r#4BCEFF&lᴡ#50ACFF&lɪ#5589FF&lɴ#7993FF&lᴛ#BCC9FF&lᴇ#FFFFFF&lʀ #66008F&lꜱ#8205B3&lᴄ#9E0ED8&lʏ#BC16FE&lᴛ#D900EC&lʜ#EF00D9&lᴇ #66008F&l&k;&r#BC16FE&l❄#66008F&l&k;&r",
-      "#EC2D44&lR#E42F4B&lu#DC3252&lb#D4345A&ly #C43968&lB#BC3B6F&lo#BE2C5D&lo#C11D4C&lt#C30E3A&ls",
-      "#EC2D44&lR#E72F49&lu#E1304E&lb#DC3252&ly #D1355C&lC#CC3661&lh#C73865&le#C1396A&ls#BC3B6F&lt#BD3264&lp#BF295A&ll#C0204F&la#C21745&lt#C30E3A&le",
-      "#EC2D44&lR#E52F4A&lu#DE3150&lb#D73356&ly #CA3763&lH#C33969&le#BC3B6F&ll#BE2C5D&lm#C11D4C&le#C30E3A&lt",
-      "#EC2D44&lR#E62F49&lu#E0314F&lb#DA3254&ly #CE365F&lL#C83864&le#C2396A&lg#BC3B6F&lg#BE3062&li#C02555&ln#C11947&lg#C30E3A&ls",
-      "#1F4068&l『 #474166&l&ki&r#5C4266&l&ki&r#704265&l&ki &r#984363&lT#AC4462&lh#C14462&le #E94560&lM#D74561&le#C44461&lt#B24462&lr#A04363&li#8D4364&lc #684265&l&ki&r#564166&l&ki&r#444167&l&ki &r#1F4068&l』",
-      "#FF4B4B&lP#FF6B3C&lh#FF8B2D&la#FFD031&lr#EEE835&la#DCFF39&lo#A5FF3F&lh #54FF86&lC#3BFFC7&lr#58D0FF&la#56ADFF&lt#5489FF&le",
-      "#E57F71&lGolden #EAE386&lWar Axe",
-      "#E57F71&lGolden #EAE386&lKhopesh",
-      "#E57F71&lP#E7A078&lh#E8C27F&la#EAE386&lr#EFE999&la#F5F0AB&lo#FAF6BE&lh&f Armor set",
-      "#71C0E5&lS#78BAE7&le#7FB5E8&la#86AFEA&lg#99BCEE&lu#ACC9F3&ll#BED5F7&ll&f Armor set",
-      "#71C0E5&lFrostwing #D1E2FB&lTalon",
-      "#71C0E5&lTempest #D1E2FB&lBeak",
-      "#DBDBDBTotem of the #E57F71P#E8B17Ch#EAE386a#FFFCD0r#F5F0ABa#EAE386o#E57171h #BBBBBB(x3)",
-      "#A393FF&lP#B58BE2&lh#C883C4&la#DA7CA7&lr#ED7489&la#FF6C6C&lo#FF7687&lh#FF80A2&ls #FF89BE&lB#FF93D9&ll#FF9DF4&le#FFA4E9&ls#FFAADE&ls#FFB1D4&li#FFB7C9&ln#FFBEBE&lg",
-      "#FFDDF7&lD#F8D6F9&lr#F0CFFB&le#E9C8FD&la#E1C0FE&lm #D4BCFF&lD#C3B9FF&le#B1B7FF&la#A0B4FF&lt#91AFFF&lh#87A5FF&lm#7C9BFF&la#7291FF&ls#6787FF&lk",
-      "#FF1A75&lH#FF2F81&le#FF438D&ll#FF5899&ll#FF6CA5&lo#FF81B1&l #FF95BD&lK#FFAAC9&li#FFBFD5&lt#FFD4E1&lt#FFE8ED&ly#FFFFFF&l #FFE8ED&lS#FFD4E1&lw#FFBFD5&lo#FFAAC9&lr#FF95BD&ld",
-      "#FF1A75&lH#FF3182&le#FF488E&ll#FF5E9B&ll#FF75A8&lo#FF8BB4&l #FF02C1&lK#FFFFFF&li#FFFCF3&lt#FFE6E6&lt#FFCFDA&ly#FFB8CD&l #FF02C1&lA#FF8BB4&lx#FF1A75&le",
-      "#FF1A75&lH#FF2F80&le#FF448C&ll#FF5997&ll#FF6FA3&lo#FF84AE&l #FF99BA&lK#FFAEC5&li#FFC3D1&lt#FFD8DC&lt#FFEDE8&ly#FFFFFF&l #FFEDE8&lP#FFD8DC&li#FFC3D1&lc#FFAEC5&lk#FF99BA&la#FF84AE&lx#FF6FA3&le",
-      "#FF1A75&lH#FF3385&le#FF4D94&ll#FF66A3&ll#FF80B2&lo#FF99C2&l #FFB3C2&lK#FFD9E6&li#FFFFFF&lt#FFD9E6&lt#FFB3C2&ly#FF99C2&l #FF80B2&lH#FF66A3&le#FF4D94&ll#FF3385&lm#FF1A75&le#FF3385&lt",
-      "#FF1A75&lH#FF2F81&le#FF438D&ll#FF5899&ll#FF6CA5&lo#FF81B1&l #FF95BD&lK#FFAAC9&li#FFBFD5&lt#FFD4E1&lt#FFE8ED&ly#FFFFFF&l #FFE8ED&lC#FFD4E1&lh#FFBFD5&le#FFAAC9&ls#FF95BD&lt#FF81B1&lp#FF6CA5&ll#FF5899&la#FF438D&lt#FF2F81&le",
-      "#FF1A75&lH#FF3081&le#FF458C&ll#FF5B98&ll#FF70A4&lo#FF86B0&l #FF9BBC&lK#FFB1C8&li#FFC6D3&lt#FFDCDE&lt#FFF1EA&ly#FFFFFF&l #FFF1EA&lL#FFDCDE&le#FFC6D3&lg#FFB1C8&lg#FF9BBC&li#FF86B0&ln#FF70A4&lg#FF5B98&ls",
-      "#FF1A75&lH#FF3182&le#FF488E&ll#FF5E9B&ll#FF75A8&lo#FF8BB4&l #FF02C1&lK#FFB8CD&li#FFCFDA&lt#FFE6E6&lt#FFFCF3&ly#FFFFFF&l #FFFCF3&lB#FFE6E6&lo#FFCFDA&lo#FFB8CD&lt#FF02C1&ls",
-      "#5878FF&l&k;&r#4BCEFF&l❄#4BCEFF&l&k; &r#4BCEFF&lᴡ#50ACFF&lɪ#5589FF&lɴ#7993FF&lᴛ#BCC9FF&lᴇ#FFFFFF&lʀ #66008F&lꜱ#8205B3&lᴄ#9E0ED8&lʏ#BC16FE&lᴛ#D900EC&lʜ#EF00D9&lᴇ #66008F&l&k;&r#BC16FE&l❄#66008F&l&k;&r",
       "#1F4068&l『 #474166&l&ki&r#5C4266&l&ki&r#704265&l&ki &r#984363&lT#AC4462&lh#C14462&le #E94560&lM#D74561&le#C44461&lt#B24462&lr#A04363&li#8D4364&lc #684265&l&ki&r#564166&l&ki&r#444167&l&ki &r#1F4068&l』",
       "#EC2D44&lR#E52F4A&lu#DE3150&lb#D73356&ly #CA3763&lH#C33969&le#BC3B6F&ll#BE2C5D&lm#C11D4C&le#C30E3A&lt",
       "#EC2D44&lʀ#E1304E&lᴜ#D73357&lʙ#CC3661&lʏ #C1396A&lʜ#BD3669&lᴇ#BE2C5D&lʟ#C02252&lᴍ#C11846&lᴇ#C30E3A&lᴛ",
@@ -2940,7 +2995,7 @@
       "#71C0E5&lS#78BAE7&le#7FB5E8&la#86AFEA&lg#99BCEE&lu#ACC9F3&ll#BED5F7&ll&f Armor set",
       "#71C0E5&lFrostwing #D1E2FB&lTalon",
       "#71C0E5&lTempest #D1E2FB&lBeak",
-      "#DBDBDBTotem of the #E57F71P#E8B17Ch#EAE386a#FFFCD0r#F5F0ABa#EAE386o#E57171h #BBBBBB(x3)",
+      "#DBDBDBTotem of the #E57F71P#E8B17Ch#EAE386a#FFFCD0r#F5F0ABa#EAE386o#E57171h",
       "#A393FF&lP#B58BE2&lh#C883C4&la#DA7CA7&lr#ED7489&la#FF6C6C&lo#FF7687&lh#FF80A2&ls #FF89BE&lB#FF93D9&ll#FF9DF4&le#FFA4E9&ls#FFAADE&ls#FFB1D4&li#FFB7C9&ln#FFBEBE&lg",
       "#FFDDF7&lD#F8D6F9&lr#F0CFFB&le#E9C8FD&la#E1C0FE&lm #D4BCFF&lD#C3B9FF&le#B1B7FF&la#A0B4FF&lt#91AFFF&lh#87A5FF&lm#7C9BFF&la#7291FF&ls#6787FF&lk",
       "#FF1A75&lH#FF3385&le#FF4D94&ll#FF66A3&ll#FF80B2&lo#FF99C2&l #FFB3C2&lK#FFD9E6&li#FFFFFF&lt#FFD9E6&lt#FFB3C2&ly#FF99C2&l #FF80B2&lH#FF66A3&le#FF4D94&ll#FF3385&lm#FF1A75&le#FF3385&lt",
@@ -4220,6 +4275,45 @@
       wide: ['w', 'm', 'M', 'W', 'O', 'Q', 'G', 'D', 'H', 'U', 'R', 'A', 'B', 'C', 'E', 'F', 'I', 'J', 'K', 'L', 'N', 'P', 'S', 'T', 'V', 'X', 'Y', 'Z']
     };
 
+    const OBF_CANDIDATES = Array.from(new Set((
+      '!"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~' +
+      '¡¢£¥§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ' +
+      'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρστυφχψω' +
+      'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюя' +
+      '░▒▓│┤┐└┴┬├─┼╬═║╔╗╚╝†‡•…‰‹›※∆∑∏√∞≈≠≤≥≡'
+    ).split('')));
+
+    let glyphsByWidth = new Map();
+    let obfCharWidth = new Map();
+    let obfMeasureCtx = null;
+
+    function rebuildGlyphsByWidth() {
+      try {
+        if (!obfMeasureCtx) {
+          const c = document.createElement('canvas');
+          obfMeasureCtx = c.getContext('2d');
+        }
+        const isExp = document.body.classList.contains('theme-experimental');
+        obfMeasureCtx.font = isExp
+          ? "16px 'MinecraftSeven', 'Monocraft', monospace"
+          : "16px 'Monocraft', monospace";
+
+        const nextBuckets = new Map();
+        const nextWidths = new Map();
+        for (const ch of OBF_CANDIDATES) {
+          const w = Math.round(obfMeasureCtx.measureText(ch).width);
+          if (w <= 0) continue;
+          nextWidths.set(ch, w);
+          let arr = nextBuckets.get(w);
+          if (!arr) { arr = []; nextBuckets.set(w, arr); }
+          arr.push(ch);
+        }
+        glyphsByWidth = nextBuckets;
+        obfCharWidth = nextWidths;
+      } catch (e) {
+      }
+    }
+
     function getWidthCategory(char) {
       if (glyphPools.thin.includes(char.toLowerCase())) return 'thin';
       if (glyphPools.wide.includes(char)) return 'wide';
@@ -4228,10 +4322,26 @@
 
     function obfuscateChar(char) {
       if (char === ' ') return ' ';
+      if (glyphsByWidth.size > 0) {
+        let w = obfCharWidth.get(char);
+        if (w === undefined && obfMeasureCtx) {
+          w = Math.round(obfMeasureCtx.measureText(char).width);
+          obfCharWidth.set(char, w);
+        }
+        const bucket = w !== undefined ? glyphsByWidth.get(w) : null;
+        if (bucket && bucket.length > 1) {
+          return bucket[(Math.random() * bucket.length) | 0];
+        }
+      }
       const category = getWidthCategory(char);
       const pool = glyphPools[category];
-      const randomIndex = Math.floor(Math.random() * pool.length);
-      return pool[randomIndex];
+      return pool[(Math.random() * pool.length) | 0];
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(rebuildGlyphsByWidth);
+    } else {
+      window.addEventListener('load', rebuildGlyphsByWidth);
     }
 
     function playCopySound(isSpecial = false) {
@@ -4474,15 +4584,7 @@
       localStorage.setItem('pickedColors', JSON.stringify(pickedColors));
       colorListContainer.innerHTML = '';
 
-
-      const bar = document.getElementById('gradientVisualizerBar');
-      if (pickedColors.length === 0) {
-        bar.style.background = 'linear-gradient(to right, #ccc, #bbb)';
-      } else if (pickedColors.length === 1) {
-        bar.style.background = pickedColors[0];
-      } else {
-        bar.style.background = `linear-gradient(to right, ${pickedColors.join(', ')})`;
-      }
+      updateGradientBarVisualsOnly();
 
       pickedColors.forEach((color, index) => {
         const row = document.createElement('div');
@@ -4587,12 +4689,87 @@
 
     function updateGradientBarVisualsOnly() {
       const bar = document.getElementById('gradientVisualizerBar');
+      if (!bar) return;
+
+      syncStopPositions(false);
       if (pickedColors.length === 0) {
         bar.style.background = 'linear-gradient(to right, #ccc, #bbb)';
-      } else if (pickedColors.length === 1) {
+        bar.innerHTML = '';
+        return;
+      }
+      if (pickedColors.length === 1) {
         bar.style.background = pickedColors[0];
+        bar.innerHTML = '';
+        return;
+      }
+
+      if (generatorMode === 'gradient') {
+        const sortedStops = pickedColors
+          .map((c, i) => ({ color: c, pos: stopPositions[i] }))
+          .sort((a, b) => a.pos - b.pos);
+        const cssStops = sortedStops.map(s => `${s.color} ${s.pos.toFixed(1)}%`).join(', ');
+        bar.style.background = `linear-gradient(to right, ${cssStops})`;
       } else {
         bar.style.background = `linear-gradient(to right, ${pickedColors.join(', ')})`;
+      }
+
+
+      if (generatorMode !== 'gradient') {
+        bar.innerHTML = '';
+        return;
+      }
+
+      let handles = bar.querySelectorAll('.grad-stop-handle');
+      if (handles.length !== pickedColors.length) {
+        bar.innerHTML = '';
+        pickedColors.forEach((color, idx) => {
+          const handle = document.createElement('div');
+          handle.className = 'grad-stop-handle';
+          handle.dataset.index = String(idx);
+          handle.style.backgroundColor = color;
+          handle.style.left = `${stopPositions[idx]}%`;
+          handle.title = `${color} (${Math.round(stopPositions[idx])}%) — drag to move`;
+
+          handle.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handle.classList.add('dragging');
+            handle.setPointerCapture(e.pointerId);
+
+            const onMove = (ev) => {
+              const rect = bar.getBoundingClientRect();
+              if (rect.width <= 0) return;
+              const pct = Math.max(0, Math.min(100, ((ev.clientX - rect.left) / rect.width) * 100));
+              stopPositions[idx] = pct;
+              handle.style.left = `${pct}%`;
+              handle.title = `${pickedColors[idx]} (${Math.round(pct)}%) — drag to move`;
+              const sortedStops = pickedColors
+                .map((c, i) => ({ color: c, pos: stopPositions[i] }))
+                .sort((a, b) => a.pos - b.pos);
+              bar.style.background = `linear-gradient(to right, ${sortedStops.map(s => `${s.color} ${s.pos.toFixed(1)}%`).join(', ')})`;
+              triggerAutoGenerate();
+            };
+
+            const onUp = (ev) => {
+              handle.classList.remove('dragging');
+              handle.removeEventListener('pointermove', onMove);
+              handle.removeEventListener('pointerup', onUp);
+              handle.removeEventListener('pointercancel', onUp);
+            };
+
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+            handle.addEventListener('pointercancel', onUp);
+          });
+
+          bar.appendChild(handle);
+        });
+      } else {
+        handles.forEach((handle, idx) => {
+          handle.style.backgroundColor = pickedColors[idx];
+          handle.style.left = `${stopPositions[idx]}%`;
+          handle.title = `${pickedColors[idx]} (${Math.round(stopPositions[idx])}%) — drag to move`;
+        });
       }
     }
 
@@ -4628,6 +4805,92 @@
       }
     });
 
+    const DEFAULT_PRESETS = [
+      { name: 'Blizzard', colors: ['#E8FBFF', '#4FC3F7', '#1E88E5', '#9EE7FF'], mode: 'gradient' },
+      { name: 'Harvest', colors: ['#FFC94A', '#FF942A', '#32CD32', '#7ADB44'], mode: 'repeat' },
+      { name: 'Gamer', colors: ['#5071EF', '#DB57BC', '#FF8BF2', '#FFA249', '#FFCA5D'], mode: 'repeat' }
+    ];
+
+    function loadSavedPresets() {
+      try {
+        const raw = localStorage.getItem('savedColorPresets');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return DEFAULT_PRESETS.slice();
+    }
+
+    let savedPresets = loadSavedPresets();
+
+    function persistSavedPresets() {
+      try { localStorage.setItem('savedColorPresets', JSON.stringify(savedPresets)); } catch (e) {}
+    }
+
+    function renderSavedPresets() {
+      const container = document.getElementById('savedPresetsContainer');
+      if (!container) return;
+      container.innerHTML = '';
+      savedPresets.forEach((preset, idx) => {
+        const chip = document.createElement('div');
+        chip.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;background:rgba(128,128,128,0.16);border:1px solid rgba(128,128,128,0.28);font-size:0.78rem;cursor:pointer;user-select:none;';
+
+        const swatch = document.createElement('span');
+        swatch.style.cssText = `width:22px;height:10px;border-radius:999px;background:linear-gradient(90deg, ${preset.colors.join(', ')});display:inline-block;flex-shrink:0;`;
+
+        const label = document.createElement('span');
+        label.textContent = preset.name;
+
+        const del = document.createElement('span');
+        del.textContent = '×';
+        del.title = 'Delete preset';
+        del.style.cssText = 'opacity:0.65;font-weight:bold;padding:0 2px;cursor:pointer;';
+        del.addEventListener('click', (e) => {
+          e.stopPropagation();
+          savedPresets.splice(idx, 1);
+          persistSavedPresets();
+          renderSavedPresets();
+        });
+
+        chip.addEventListener('click', () => {
+          if (Array.isArray(preset.colors) && preset.colors.length > 0) {
+            pickedColors = preset.colors.slice();
+            if (preset.mode === 'gradient' || preset.mode === 'repeat') {
+              generatorMode = preset.mode;
+              document.querySelectorAll('#generatorModeTabs button').forEach(b => {
+                b.classList.toggle('active', b.dataset.mode === generatorMode);
+              });
+            }
+            updateColorListUI();
+            triggerAutoGenerate();
+          }
+        });
+
+        chip.appendChild(swatch);
+        chip.appendChild(label);
+        chip.appendChild(del);
+        container.appendChild(chip);
+      });
+    }
+
+    const savePresetBtn = document.getElementById('savePresetBtn');
+    const presetNameInput = document.getElementById('presetNameInput');
+    if (savePresetBtn && presetNameInput) {
+      savePresetBtn.addEventListener('click', () => {
+        const name = presetNameInput.value.trim();
+        if (!name || pickedColors.length === 0) return;
+        savedPresets.unshift({ name, colors: pickedColors.slice(), mode: generatorMode });
+        persistSavedPresets();
+        presetNameInput.value = '';
+        renderSavedPresets();
+      });
+      presetNameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') savePresetBtn.click();
+      });
+    }
+    renderSavedPresets();
+
     function extractHexColors(text) {
       const colors = [];
 
@@ -4659,6 +4922,7 @@
         pillModeButtons.forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         generatorMode = btn.dataset.mode;
+        updateGradientBarVisualsOnly();
         triggerAutoGenerate();
       });
     });
@@ -4697,6 +4961,83 @@
     }
 
 
+    const decodeFullBtn = document.getElementById('decodeFullBtn');
+    if (decodeFullBtn) {
+      decodeFullBtn.addEventListener('click', () => {
+        const importInput = document.getElementById('colorImportInput');
+        let raw = importInput.value.trim();
+        if (!raw) return;
+        if (raw.toLowerCase().startsWith('/rename ')) {
+          prefixInput.value = '/rename $t';
+          raw = raw.slice(8);
+        }
+        const parsedColors = extractHexColors(raw);
+        const tokenRe = /&x(?:&[0-9a-fA-F]){6}|&#[0-9a-fA-F]{6}|#[0-9a-fA-F]{6}|&[0-9a-fA-Fk-orK-OR]/g;
+        let plain = '';
+        let active = { bold: false, italic: false, underline: false, strikethrough: false, magic: false };
+        const decodedInline = new Map();
+        let lastIdx = 0;
+        let m;
+        while ((m = tokenRe.exec(raw)) !== null) {
+          const chunk = raw.slice(lastIdx, m.index);
+          for (let j = 0; j < chunk.length; j++) {
+            const pos = plain.length;
+            plain += chunk[j];
+            if (active.bold || active.italic || active.underline || active.strikethrough || active.magic) {
+              decodedInline.set(pos, { ...active });
+            }
+          }
+          const tok = m[0];
+          if (tok.length === 2 && tok[0] === '&') {
+            const code = tok[1].toLowerCase();
+            if (code === 'l') active.bold = true;
+            else if (code === 'o') active.italic = true;
+            else if (code === 'n') active.underline = true;
+            else if (code === 'm') active.strikethrough = true;
+            else if (code === 'k') active.magic = true;
+            else if (code === 'r') active = { bold: false, italic: false, underline: false, strikethrough: false, magic: false };
+          } else {
+
+            active = { bold: false, italic: false, underline: false, strikethrough: false, magic: false };
+          }
+          lastIdx = tokenRe.lastIndex;
+        }
+        const tail = raw.slice(lastIdx);
+        for (let j = 0; j < tail.length; j++) {
+          const pos = plain.length;
+          plain += tail[j];
+          if (active.bold || active.italic || active.underline || active.strikethrough || active.magic) {
+            decodedInline.set(pos, { ...active });
+          }
+        }
+        if (parsedColors.length > 0) pickedColors = parsedColors;
+        if (plain) textInput.value = plain;
+
+        Object.keys(formats).forEach(k => {
+          if (k !== 'specialFont') {
+            formats[k] = false;
+            const btn = document.getElementById('tb' + k.charAt(0).toUpperCase() + k.slice(1));
+            if (btn) btn.classList.remove('active');
+          }
+        });
+        inlineFormatMap = decodedInline;
+        updateInlineBadge();
+        updateColorListUI();
+        triggerAutoGenerate();
+        importInput.value = '';
+      });
+    }
+
+    const mcTooltipPreviewToggle = document.getElementById('mcTooltipPreviewToggle');
+    if (mcTooltipPreviewToggle) {
+      mcTooltipPreviewToggle.checked = localStorage.getItem('mcTooltipPreview') === 'true';
+      outputPreview.classList.toggle('mc-tooltip-mode', mcTooltipPreviewToggle.checked);
+      mcTooltipPreviewToggle.addEventListener('change', () => {
+        outputPreview.classList.toggle('mc-tooltip-mode', mcTooltipPreviewToggle.checked);
+        localStorage.setItem('mcTooltipPreview', mcTooltipPreviewToggle.checked ? 'true' : 'false');
+      });
+    }
+
     const formats = {
       bold: false,
       italic: false,
@@ -4706,7 +5047,47 @@
       specialFont: false
     };
 
+    let inlineFormatMap = new Map();
+
+    function updateInlineBadge() {
+      const badge = document.getElementById('inlineFormatBadge');
+      if (!badge) return;
+      if (inlineFormatMap.size > 0) {
+        badge.style.display = 'block';
+        badge.textContent = `Custom formatting on ${inlineFormatMap.size} char${inlineFormatMap.size === 1 ? '' : 's'} (hit "Clear formats" to reset)`;
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
     function toggleFormat(btnId, formatName) {
+      if (formatName !== 'specialFont') {
+        const start = textInput.selectionStart;
+        const end = textInput.selectionEnd;
+        if (start !== end) {
+
+          let allOn = true;
+          for (let i = start; i < end; i++) {
+            const st = inlineFormatMap.get(i);
+            if (!(st && st[formatName])) { allOn = false; break; }
+          }
+          for (let i = start; i < end; i++) {
+            const st = { ...(inlineFormatMap.get(i) || {}) };
+            if (allOn) {
+              delete st[formatName];
+            } else {
+              st[formatName] = true;
+            }
+            if (Object.keys(st).length === 0) inlineFormatMap.delete(i);
+            else inlineFormatMap.set(i, st);
+          }
+          updateInlineBadge();
+          textInput.focus();
+          textInput.setSelectionRange(start, end);
+          triggerAutoGenerate();
+          return;
+        }
+      }
       const btn = document.getElementById(btnId);
       formats[formatName] = !formats[formatName];
       btn.classList.toggle('active', formats[formatName]);
@@ -4718,7 +5099,98 @@
     document.getElementById('tbUnderline').addEventListener('click', () => toggleFormat('tbUnderline', 'underline'));
     document.getElementById('tbStrikethrough').addEventListener('click', () => toggleFormat('tbStrikethrough', 'strikethrough'));
     document.getElementById('tbMagic').addEventListener('click', () => toggleFormat('tbMagic', 'magic'));
-    document.getElementById('tbSpecialFont').addEventListener('click', () => toggleFormat('tbSpecialFont', 'specialFont'));
+    const UNICODE_FONT_TABLES = {
+      smallcaps: fontMap,
+      boldserif: buildOffsetFontMap(0x1D400, 0x1D41A, 0x1D7CE),
+      italicserif: buildOffsetFontMap(0x1D434, 0x1D44E, null, { h: 'ℎ' }),
+      script: buildOffsetFontMap(0x1D4D0, 0x1D4EA),
+      doublestruck: buildOffsetFontMap(0x1D538, 0x1D552, 0x1D7D8, { C: 'ℂ', H: 'ℍ', N: 'ℕ', P: 'ℙ', Q: 'ℚ', R: 'ℝ', Z: 'ℤ' }),
+      mono: buildOffsetFontMap(0x1D670, 0x1D68A, 0x1D7F6),
+      fullwidth: buildOffsetFontMap(0xFF21, 0xFF41, 0xFF10),
+      bubble: buildOffsetFontMap(0x24B6, 0x24D0, null, { '0': '⓪', '1': '①', '2': '②', '3': '③', '4': '④', '5': '⑤', '6': '⑥', '7': '⑦', '8': '⑧', '9': '⑨' })
+    };
+
+    function buildOffsetFontMap(upperStart, lowerStart, digitStart, overrides = {}) {
+      const map = {};
+      for (let i = 0; i < 26; i++) {
+        const up = String.fromCharCode(65 + i);
+        const lo = String.fromCharCode(97 + i);
+        map[up] = overrides[up] || String.fromCodePoint(upperStart + i);
+        map[lo] = overrides[lo] || String.fromCodePoint(lowerStart + i);
+      }
+      if (digitStart !== null && digitStart !== undefined) {
+        for (let d = 0; d < 10; d++) {
+          const ds = String(d);
+          map[ds] = overrides[ds] || String.fromCodePoint(digitStart + d);
+        }
+      } else {
+        for (let d = 0; d < 10; d++) {
+          const ds = String(d);
+          if (overrides[ds]) map[ds] = overrides[ds];
+        }
+      }
+      return map;
+    }
+
+    const UNICODE_REVERSE_MAP = {};
+    Object.values(UNICODE_FONT_TABLES).forEach(tbl => {
+      Object.entries(tbl).forEach(([ascii, glyph]) => {
+        if (ascii !== glyph && !UNICODE_REVERSE_MAP[glyph]) {
+          UNICODE_REVERSE_MAP[glyph] = ascii;
+        }
+      });
+    });
+
+    function transformUnicodeFont(str, styleKey) {
+      let plain = '';
+      for (const ch of str) plain += UNICODE_REVERSE_MAP[ch] || ch;
+      if (styleKey === 'normal') return plain;
+      const tbl = UNICODE_FONT_TABLES[styleKey];
+      if (!tbl) return str;
+      let out = '';
+      for (const ch of plain) {
+        out += tbl[ch] || tbl[ch.toLowerCase()] || ch;
+      }
+      return out;
+    }
+
+    function applyFontToSelectionOrAll(styleKey, onlyIfSelected = false) {
+      const start = textInput.selectionStart;
+      const end = textInput.selectionEnd;
+      if (start !== end) {
+        const before = textInput.value.slice(0, start);
+        const sel = textInput.value.slice(start, end);
+        const after = textInput.value.slice(end);
+        const converted = transformUnicodeFont(sel, styleKey);
+        textInput.value = before + converted + after;
+        textInput.focus();
+        textInput.setSelectionRange(start, start + converted.length);
+        triggerAutoGenerate();
+        return true;
+      }
+      if (!onlyIfSelected) {
+        textInput.value = transformUnicodeFont(textInput.value, styleKey);
+        triggerAutoGenerate();
+        return true;
+      }
+      return false;
+    }
+
+    document.getElementById('tbSpecialFont').addEventListener('click', () => {
+      if (!applyFontToSelectionOrAll('smallcaps', true)) {
+        toggleFormat('tbSpecialFont', 'specialFont');
+      }
+    });
+
+    const moreFontsSelect = document.getElementById('moreFontsSelect');
+    if (moreFontsSelect) {
+      moreFontsSelect.addEventListener('change', () => {
+        const styleKey = moreFontsSelect.value;
+        if (!styleKey) return;
+        applyFontToSelectionOrAll(styleKey, false);
+        moreFontsSelect.value = '';
+      });
+    }
 
     document.getElementById('tbReset').addEventListener('click', () => {
       Object.keys(formats).forEach(k => {
@@ -4726,6 +5198,8 @@
         const btn = document.getElementById(k === 'specialFont' ? 'tbSpecialFont' : 'tb' + k.charAt(0).toUpperCase() + k.slice(1));
         if (btn) btn.classList.remove('active');
       });
+      inlineFormatMap.clear();
+      updateInlineBadge();
       triggerAutoGenerate();
     });
 
@@ -4768,25 +5242,52 @@
     }
 
 
+    let stopPositions = [];
+
+    function syncStopPositions(resetEvenly = false) {
+      if (pickedColors.length === 0) {
+        stopPositions = [];
+        return;
+      }
+      if (pickedColors.length === 1) {
+        stopPositions = [50];
+        return;
+      }
+      if (resetEvenly || stopPositions.length !== pickedColors.length) {
+        stopPositions = pickedColors.map((_, i) => (i / (pickedColors.length - 1)) * 100);
+      }
+    }
+
     function getGradientColor(index, totalSteps) {
       if (pickedColors.length === 0) return '#FFFFFF';
       if (pickedColors.length === 1) return pickedColors[0];
       if (totalSteps <= 1) return pickedColors[0];
 
-      const t = index / (totalSteps - 1);
-      const numStops = pickedColors.length;
-      const segment = t * (numStops - 1);
-      const idx = Math.min(Math.floor(segment), numStops - 2);
-      const u = segment - idx;
+      syncStopPositions(false);
+      const stops = pickedColors
+        .map((c, i) => ({ color: c, pos: stopPositions[i] }))
+        .sort((a, b) => a.pos - b.pos);
 
-      const color1 = hexToRgb(pickedColors[idx]);
-      const color2 = hexToRgb(pickedColors[idx + 1]);
+      const pct = (index / (totalSteps - 1)) * 100;
+      if (pct <= stops[0].pos) return stops[0].color;
+      if (pct >= stops[stops.length - 1].pos) return stops[stops.length - 1].color;
 
-      const r = Math.round(color1.r + u * (color2.r - color1.r));
-      const g = Math.round(color1.g + u * (color2.g - color1.g));
-      const b = Math.round(color1.b + u * (color2.b - color1.b));
-
-      return rgbToHex(r, g, b);
+      for (let s = 0; s < stops.length - 1; s++) {
+        const a = stops[s];
+        const b = stops[s + 1];
+        if (pct >= a.pos && pct <= b.pos) {
+          const span = b.pos - a.pos;
+          const u = span <= 0.0001 ? 0 : (pct - a.pos) / span;
+          const c1 = hexToRgb(a.color);
+          const c2 = hexToRgb(b.color);
+          return rgbToHex(
+            Math.round(c1.r + u * (c2.r - c1.r)),
+            Math.round(c1.g + u * (c2.g - c1.g)),
+            Math.round(c1.b + u * (c2.b - c1.b))
+          );
+        }
+      }
+      return stops[stops.length - 1].color;
     }
 
     function formatHex(hex, type, lowercase = false) {
@@ -4826,8 +5327,10 @@
 
 
       let charsList = [];
+      let charUtf16Offsets = [];
       let i = 0;
       while (i < inputText.length) {
+        charUtf16Offsets.push(i);
         let char = inputText[i];
         const code = inputText.charCodeAt(i);
 
@@ -4850,18 +5353,12 @@
 
       const totalColorSteps = Math.ceil(nonSpaceCount / charsPerColor);
 
-      let codes = '';
-      if (formats.bold) codes += '&l';
-      if (formats.italic) codes += '&o';
-      if (formats.underline) codes += '&n';
-      if (formats.strikethrough) codes += '&m';
-      if (formats.magic) codes += '&k';
-
       let colorFormattedText = '';
       let nonSpaceIndex = 0;
       let lastBlockIndex = -1;
+      let lastCodes = null;
 
-      charsList.forEach((char) => {
+      charsList.forEach((char, cIdx) => {
         if (trimSpaces && char === ' ') {
           colorFormattedText += ' ';
           return;
@@ -4871,7 +5368,15 @@
         const shouldUseFont = formats.specialFont && /[a-z]/i.test(char);
         const displayChar = shouldUseFont ? (fontMap[char.toLowerCase()] || char) : char;
 
-        if (blockIndex !== lastBlockIndex) {
+        const inlineSt = inlineFormatMap.get(charUtf16Offsets[cIdx]) || {};
+        let charCodes = '';
+        if (formats.bold || inlineSt.bold) charCodes += '&l';
+        if (formats.italic || inlineSt.italic) charCodes += '&o';
+        if (formats.underline || inlineSt.underline) charCodes += '&n';
+        if (formats.strikethrough || inlineSt.strikethrough) charCodes += '&m';
+        if (formats.magic || inlineSt.magic) charCodes += '&k';
+
+        if (blockIndex !== lastBlockIndex || charCodes !== lastCodes) {
           let color = '#FFFFFF';
           if (generatorMode === 'gradient') {
             color = getGradientColor(blockIndex, totalColorSteps);
@@ -4880,8 +5385,9 @@
           }
 
           const formattedColor = formatHex(color, formatType, lowercaseHex);
-          colorFormattedText += `${formattedColor}${codes}${displayChar}`;
+          colorFormattedText += `${formattedColor}${charCodes}${displayChar}`;
           lastBlockIndex = blockIndex;
+          lastCodes = charCodes;
         } else {
           colorFormattedText += displayChar;
         }
@@ -5106,7 +5612,7 @@
           const header = catDiv.querySelector('.rename-header');
           if (!header) return;
 
-          const text = header.textContent.replace(/(\(.*?\)|[^\w\s\u00A0-\u9FFF])/gi, '').trim() || "Item";
+          const text = header.textContent.replace(/(\(.*?\)|[^\w\s\u00A0-\u9FFF\uA720-\uA7FF])/gi, '').trim() || "Item";
           const navBox = document.createElement('div');
           navBox.textContent = text;
 
@@ -6383,8 +6889,18 @@
       let cachedTtWidth = 0;
       let cachedTtHeight = 0;
 
+      function clearTooltipMagicSpans() {
+        ttTitle.querySelectorAll('.magic-text').forEach(span => magicSpans.delete(span));
+      }
+
       function showTooltip(e, titleSourceEl, categoryName) {
+        clearTooltipMagicSpans();
         ttTitle.innerHTML = titleSourceEl.innerHTML;
+        ttTitle.querySelectorAll('.magic-text').forEach(span => {
+          const orig = span.dataset.original || span.textContent;
+          span.dataset.original = orig;
+          animateMagicText(span);
+        });
         ttLore.textContent = categoryName;
         tooltip.style.display = 'flex';
         cachedTtWidth = tooltip.offsetWidth;
@@ -6491,10 +7007,14 @@
 
               slotItem.addEventListener('mouseenter', (e) => showTooltip(e, listItem, categoryName));
               slotItem.addEventListener('mousemove', moveTooltip);
-              slotItem.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+              slotItem.addEventListener('mouseleave', () => {
+                clearTooltipMagicSpans();
+                tooltip.style.display = 'none';
+              });
 
               slotItem.addEventListener('click', () => {
                 copyRename(rawText, slotItem);
+                clearTooltipMagicSpans();
                 tooltip.style.display = 'none';
               });
 
@@ -6621,6 +7141,7 @@
         if (fontToggleBtn) fontToggleBtn.textContent = 'Font: Default';
       }
       if (typeof updateNavigation === 'function') updateNavigation();
+      if (typeof rebuildGlyphsByWidth === 'function') rebuildGlyphsByWidth();
     }
   </script>
 </body>
